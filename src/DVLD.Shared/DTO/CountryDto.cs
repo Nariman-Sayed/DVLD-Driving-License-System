@@ -1,18 +1,18 @@
 namespace DVLD.Shared
 {
     /// <summary>
-    /// Data transfer object for a country.
+    /// Immutable data transfer object for a country.
     /// </summary>
-    public class CountryDto
+    public sealed record CountryDto
     {
         /// <summary>
-        /// Gets or sets the country identifier.
+        /// Gets the country identifier.
         /// </summary>
-        public int CountryID { get; set; }
+        public int CountryID { get; init; }
 
         /// <summary>
-        /// Gets or sets the country name.
+        /// Gets the country name.
         /// </summary>
-        public string CountryName { get; set; } = string.Empty;
+        public string CountryName { get; init; } = string.Empty;
     }
 }
