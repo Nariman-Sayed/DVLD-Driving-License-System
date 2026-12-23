@@ -169,14 +169,15 @@ namespace DVLD.Api.IntegrationTests.Fakes
             string firstName,
             string secondName,
             string lastName,
-            int countryId)
+            int countryId,
+            string thirdName = "")
         {
             return new PersonDto
             {
                 PersonID = id,
                 FirstName = firstName,
                 SecondName = secondName,
-                ThirdName = string.Empty,
+                ThirdName = thirdName,
                 LastName = lastName,
                 NationalNo = nationalNo,
                 DateOfBirth = new DateTime(1990, 1, 1),
