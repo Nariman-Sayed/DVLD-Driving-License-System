@@ -55,7 +55,7 @@ namespace DVLD.Api.IntegrationTests.Fakes
             }
 
             var ordered = matching.OrderBy(p => p.PersonID).ToList();
-            var skip = (int)Math.Min(((long)(query.PageNumber - 1)) * query.PageSize, int.MaxValue);
+            var skip = CalculateSkip(query.PageNumber, query.PageSize);
 
             var page = new PagedResult<PersonDto>
             {
@@ -152,6 +152,11 @@ namespace DVLD.Api.IntegrationTests.Fakes
             }
 
             return people.Where(p => p.NationalityCountryID == countryId);
+        }
+
+        private static int CalculateSkip(int pageNumber, int pageSize)
+        {
+            return (int)Math.Min(((long)(pageNumber - 1)) * pageSize, int.MaxValue);
         }
 
         private static PersonDto CreatePerson(
