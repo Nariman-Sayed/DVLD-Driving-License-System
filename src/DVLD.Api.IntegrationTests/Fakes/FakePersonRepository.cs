@@ -18,6 +18,11 @@ namespace DVLD.Api.IntegrationTests.Fakes
         public static readonly string LegacyAbsolutePath =
             Path.Combine(Path.GetTempPath(), "legacy-person-photo.jpg");
 
+        /// <summary>
+        /// Person ID reserved to simulate a foreign key conflict on delete.
+        /// </summary>
+        public const int DeleteBlockedPersonId = 1;
+
         private readonly Dictionary<int, string> _imagePaths = new()
         {
             [2] = SeededImageFileName,
@@ -26,7 +31,7 @@ namespace DVLD.Api.IntegrationTests.Fakes
 
         private readonly List<PersonDto> _people = new()
         {
-            CreatePerson(1, "T1", "Test", "User", "One", 1),
+            CreatePerson(DeleteBlockedPersonId, "T1", "Test", "User", "One", 1),
             CreatePerson(2, "T2", "Alpha", "Beta", "Gamma", 1),
             CreatePerson(3, "T3", "Bravo", "Charlie", "Delta", 2),
             CreatePerson(4, "T4", "Charlie", "Delta", "Echo", 2),
@@ -106,8 +111,7 @@ namespace DVLD.Api.IntegrationTests.Fakes
 
         public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
         {
-            // Person 1 is reserved to simulate the SQL 547 foreign key block in tests.
-            if (id == 1)
+            if (id == DeleteBlockedPersonId)
             {
                 throw new ConflictException(ApiErrorMessages.PersonDeleteBlocked);
             }
