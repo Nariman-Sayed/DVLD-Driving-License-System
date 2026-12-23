@@ -44,31 +44,14 @@ namespace DVLD.Api.IntegrationTests.Fakes
             {
                 var value = query.FilterQuery;
 
-                if (string.Equals(query.FilterOn, PersonFilters.NationalNo, StringComparison.OrdinalIgnoreCase))
+                matching = query.FilterOn.ToLowerInvariant() switch
                 {
-                    matching = matching.Where(p => p.NationalNo.Contains(value, StringComparison.OrdinalIgnoreCase));
-                }
-                else if (string.Equals(query.FilterOn, PersonFilters.FirstName, StringComparison.OrdinalIgnoreCase))
-                {
-                    matching = matching.Where(p => p.FirstName.Contains(value, StringComparison.OrdinalIgnoreCase));
-                }
-                else if (string.Equals(query.FilterOn, PersonFilters.LastName, StringComparison.OrdinalIgnoreCase))
-                {
-                    matching = matching.Where(p => p.LastName.Contains(value, StringComparison.OrdinalIgnoreCase));
-                }
-                else if (string.Equals(query.FilterOn, PersonFilters.CountryId, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (!int.TryParse(value, out var countryId))
-                    {
-                        throw new ApplicationValidationException(ApiErrorMessages.InvalidCountryFilter);
-                    }
-
-                    matching = matching.Where(p => p.NationalityCountryID == countryId);
-                }
-                else
-                {
-                    throw new ApplicationValidationException(ApiErrorMessages.UnknownPersonFilter);
-                }
+                    PersonFilters.NationalNo => matching.Where(p => p.NationalNo.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                    PersonFilters.FirstName => matching.Where(p => p.FirstName.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                    PersonFilters.LastName => matching.Where(p => p.LastName.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                    PersonFilters.CountryId => FilterByCountryId(matching, value),
+                    _ => throw new ApplicationValidationException(ApiErrorMessages.UnknownPersonFilter)
+                };
             }
 
             var ordered = matching.OrderBy(p => p.PersonID).ToList();
@@ -159,6 +142,16 @@ namespace DVLD.Api.IntegrationTests.Fakes
 
             _imagePaths[id] = fileName;
             return Task.FromResult(true);
+        }
+
+        private static IEnumerable<PersonDto> FilterByCountryId(IEnumerable<PersonDto> people, string value)
+        {
+            if (!int.TryParse(value, out var countryId))
+            {
+                throw new ApplicationValidationException(ApiErrorMessages.InvalidCountryFilter);
+            }
+
+            return people.Where(p => p.NationalityCountryID == countryId);
         }
 
         private static PersonDto CreatePerson(
