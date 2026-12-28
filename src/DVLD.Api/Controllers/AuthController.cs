@@ -1,4 +1,5 @@
-﻿using DVLD.Api.Services.Interfaces;
+﻿using DVLD.Api.Constants;
+using DVLD.Api.Services.Interfaces;
 using DVLD.Shared;
 using Microsoft.AspNetCore.Mvc;
 
@@ -34,6 +35,9 @@ namespace DVLD.Api.Controllers
         /// <response code="400">The request body failed validation.</response>
         /// <response code="401">Invalid username or password.</response>
         [HttpPost("login")]
+        [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<ActionResult<LoginResponseDto>> Login([FromBody] LoginRequestDto request)
         {
             if (!ModelState.IsValid)
@@ -46,7 +50,7 @@ namespace DVLD.Api.Controllers
             if (result is null)
             {
                 _logger.LogWarning("Login endpoint: invalid credentials for username {Username}", request.Username);
-                return Unauthorized(new { message = "Invalid username or password." });
+                return Unauthorized(new { message = ApiErrorMessages.InvalidCredentials });
             }
 
             return Ok(result);
