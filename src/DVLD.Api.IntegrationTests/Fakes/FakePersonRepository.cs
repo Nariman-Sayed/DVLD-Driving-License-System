@@ -18,6 +18,11 @@ namespace DVLD.Api.IntegrationTests.Fakes
         public static readonly string LegacyAbsolutePath =
             Path.Combine(Path.GetTempPath(), "legacy-person-photo.jpg");
 
+        /// <summary>
+        /// Person ID reserved to simulate a foreign key conflict on delete.
+        /// </summary>
+        public const int DeleteBlockedPersonId = 1;
+
         private readonly Dictionary<int, string> _imagePaths = new()
         {
             [2] = SeededImageFileName,
@@ -26,7 +31,7 @@ namespace DVLD.Api.IntegrationTests.Fakes
 
         private readonly List<PersonDto> _people = new()
         {
-            CreatePerson(1, "T1", "Test", "User", "One", 1),
+            CreatePerson(DeleteBlockedPersonId, "T1", "Test", "User", "One", 1),
             CreatePerson(2, "T2", "Alpha", "Beta", "Gamma", 1),
             CreatePerson(3, "T3", "Bravo", "Charlie", "Delta", 2),
             CreatePerson(4, "T4", "Charlie", "Delta", "Echo", 2),
@@ -44,35 +49,18 @@ namespace DVLD.Api.IntegrationTests.Fakes
             {
                 var value = query.FilterQuery;
 
-                if (string.Equals(query.FilterOn, PersonFilters.NationalNo, StringComparison.OrdinalIgnoreCase))
+                matching = query.FilterOn.ToLowerInvariant() switch
                 {
-                    matching = matching.Where(p => p.NationalNo.Contains(value, StringComparison.OrdinalIgnoreCase));
-                }
-                else if (string.Equals(query.FilterOn, PersonFilters.FirstName, StringComparison.OrdinalIgnoreCase))
-                {
-                    matching = matching.Where(p => p.FirstName.Contains(value, StringComparison.OrdinalIgnoreCase));
-                }
-                else if (string.Equals(query.FilterOn, PersonFilters.LastName, StringComparison.OrdinalIgnoreCase))
-                {
-                    matching = matching.Where(p => p.LastName.Contains(value, StringComparison.OrdinalIgnoreCase));
-                }
-                else if (string.Equals(query.FilterOn, PersonFilters.CountryId, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (!int.TryParse(value, out var countryId))
-                    {
-                        throw new ApplicationValidationException(ApiErrorMessages.InvalidCountryFilter);
-                    }
-
-                    matching = matching.Where(p => p.NationalityCountryID == countryId);
-                }
-                else
-                {
-                    throw new ApplicationValidationException(ApiErrorMessages.UnknownPersonFilter);
-                }
+                    PersonFilters.NationalNo => matching.Where(p => p.NationalNo.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                    PersonFilters.FirstName => matching.Where(p => p.FirstName.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                    PersonFilters.LastName => matching.Where(p => p.LastName.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                    PersonFilters.CountryId => FilterByCountryId(matching, value),
+                    _ => throw new ApplicationValidationException(ApiErrorMessages.UnknownPersonFilter)
+                };
             }
 
             var ordered = matching.OrderBy(p => p.PersonID).ToList();
-            var skip = (int)Math.Min(((long)(query.PageNumber - 1)) * query.PageSize, int.MaxValue);
+            var skip = CalculateSkip(query.PageNumber, query.PageSize);
 
             var page = new PagedResult<PersonDto>
             {
@@ -123,8 +111,7 @@ namespace DVLD.Api.IntegrationTests.Fakes
 
         public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
         {
-            // Person 1 is reserved to simulate the SQL 547 foreign key block in tests.
-            if (id == 1)
+            if (id == DeleteBlockedPersonId)
             {
                 throw new ConflictException(ApiErrorMessages.PersonDeleteBlocked);
             }
@@ -161,20 +148,36 @@ namespace DVLD.Api.IntegrationTests.Fakes
             return Task.FromResult(true);
         }
 
+        private static IEnumerable<PersonDto> FilterByCountryId(IEnumerable<PersonDto> people, string value)
+        {
+            if (!int.TryParse(value, out var countryId))
+            {
+                throw new ApplicationValidationException(ApiErrorMessages.InvalidCountryFilter);
+            }
+
+            return people.Where(p => p.NationalityCountryID == countryId);
+        }
+
+        private static int CalculateSkip(int pageNumber, int pageSize)
+        {
+            return (int)Math.Min(((long)(pageNumber - 1)) * pageSize, int.MaxValue);
+        }
+
         private static PersonDto CreatePerson(
             int id,
             string nationalNo,
             string firstName,
             string secondName,
             string lastName,
-            int countryId)
+            int countryId,
+            string thirdName = "")
         {
             return new PersonDto
             {
                 PersonID = id,
                 FirstName = firstName,
                 SecondName = secondName,
-                ThirdName = string.Empty,
+                ThirdName = thirdName,
                 LastName = lastName,
                 NationalNo = nationalNo,
                 DateOfBirth = new DateTime(1990, 1, 1),

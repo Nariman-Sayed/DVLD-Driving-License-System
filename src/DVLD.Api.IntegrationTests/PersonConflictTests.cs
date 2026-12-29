@@ -1,8 +1,9 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DVLD.Api.Constants;
 using DVLD.Api.Data;
+using DVLD.Api.IntegrationTests.Fakes;
 using Xunit;
 
 namespace DVLD.Api.IntegrationTests
@@ -33,7 +34,7 @@ namespace DVLD.Api.IntegrationTests
             var person = TestData.CreateValidPerson();
             person.NationalNo = "T2";
 
-            var response = await _client.PutAsJsonAsync("/api/person/1", person);
+            var response = await _client.PutAsJsonAsync($"/api/person/{FakePersonRepository.DeleteBlockedPersonId}", person);
 
             await AssertConflictAsync(response, ApiErrorMessages.DuplicateNationalNo);
         }
@@ -44,7 +45,7 @@ namespace DVLD.Api.IntegrationTests
             var person = TestData.CreateValidPerson();
             person.NationalNo = "T1";
 
-            var response = await _client.PutAsJsonAsync("/api/person/1", person);
+            var response = await _client.PutAsJsonAsync($"/api/person/{FakePersonRepository.DeleteBlockedPersonId}", person);
 
             Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         }
@@ -52,7 +53,7 @@ namespace DVLD.Api.IntegrationTests
         [Fact]
         public async Task DeletePerson_ReferencedByOtherRecords_ReturnsConflict()
         {
-            var response = await _client.DeleteAsync("/api/person/1");
+            var response = await _client.DeleteAsync($"/api/person/{FakePersonRepository.DeleteBlockedPersonId}");
 
             await AssertConflictAsync(response, ApiErrorMessages.PersonDeleteBlocked);
         }
